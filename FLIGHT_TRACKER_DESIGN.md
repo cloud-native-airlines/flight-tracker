@@ -58,8 +58,11 @@ Drives the on-screen clock (`simulated_at`) and selects the active run
 - `GET /adsb/api/v1/reports/latest?run_id=<run>&aircraft_id=<id>` → latest
   `{report:{…}}` for the marker. `404` before the first report (show "waiting
   for data", not an error).
-- `GET /adsb/api/v1/reports?run_id=<run>&aircraft_id=<id>` → chronological history
-  for the trail (**phase 2**).
+- `GET /adsb/api/v1/reports?run_id=<run>&aircraft_id=<id>&flight_id=<flight>&limit=5000`
+  → chronological history for the trail (**phase 2**). Always pass `flight_id`:
+  an aircraft flies many flights per run, and unscoped the endpoint returns the
+  *oldest* 1000 reports (its default `limit`), so once an aircraft passes 1000
+  reports the current leg drops off the end and the trail disappears.
 
 Report fields are metres / metres-per-second / degrees `[0,360)`; the marker
 rotates to `heading_deg`. The UI may convert to feet/knots for display with clear

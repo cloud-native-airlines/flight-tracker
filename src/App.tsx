@@ -38,21 +38,26 @@ function Tracker({ config }: { config: Config }) {
   const positions = usePositions(config, runId, bbox, tickSeq);
   const selected = positions.find((p) => p.aircraft_id === selectedId) ?? null;
 
-  // The selected flight's reported track, refreshed as its position advances.
-  const track = useHistory(config, runId, selectedId ?? "", selectedId !== null, selected?.tick_id ?? 0);
-
   // Operations supplies what ADS-B can't: the current leg's flight number, origin,
   // destination and aircraft type, plus the airport roster (names + coordinates).
   const opsAirports = useOpsAirports(config);
   const flightDetail = useFlightDetail(config, runId, simulatedAt, selectedId, selected?.tick_id ?? 0);
 
-  // Scope the track to the current leg: keep only this flight number's reports,
-  // then the last contiguous run of ticks — so neither a prior leg (different
-  // flight number) nor an earlier cycle of the same flight number bleeds in.
+  // The selected aircraft's current leg, and its reported track (fetched for that
+  // flight number only), refreshed as the position advances.
   const activeFlightId = selected?.flight_id ?? flightDetail?.flightNumber ?? null;
-  const legTrack = activeFlightId
-    ? lastContiguousSegment(track.filter((r) => r.flight_id === activeFlightId))
-    : track;
+  const track = useHistory(
+    config,
+    runId,
+    selectedId ?? "",
+    activeFlightId,
+    selectedId !== null,
+    selected?.tick_id ?? 0,
+  );
+
+  // Keep the last contiguous run of ticks, so an earlier cycle of the same flight
+  // number (the timetable repeats daily) doesn't bleed into the current leg.
+  const legTrack = lastContiguousSegment(track.filter((r) => r.flight_id === activeFlightId));
 
   // The current leg's airports, for the dashed planned line and the info panel.
   const originAirport = flightDetail ? opsAirports.get(flightDetail.originCode) ?? null : null;

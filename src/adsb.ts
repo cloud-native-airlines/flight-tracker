@@ -18,17 +18,21 @@ export async function fetchLatest(
   return body.report;
 }
 
-// Fetch the full chronological history for an aircraft within a run — the
-// reported track (origin through current position).
+// Fetch the chronological reports for one flight of an aircraft within a run —
+// the reported track (origin through current position). An aircraft flies many
+// flights per run, so the query is scoped to the flight number: unscoped, ADS-B
+// returns the aircraft's oldest 1000 reports and the current leg falls off the end.
 export async function fetchHistory(
   base: string,
   runId: string,
   aircraftId: string,
+  flightId: string,
   signal?: AbortSignal,
 ): Promise<Report[]> {
   const url =
     `${base}/api/v1/reports?run_id=${encodeURIComponent(runId)}` +
-    `&aircraft_id=${encodeURIComponent(aircraftId)}`;
+    `&aircraft_id=${encodeURIComponent(aircraftId)}` +
+    `&flight_id=${encodeURIComponent(flightId)}&limit=5000`;
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`ADS-B returned ${res.status}`);
   const body = (await res.json()) as { reports: Report[] };
